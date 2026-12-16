@@ -1,0 +1,8 @@
+# The test suite writes obviously fake secrets (API_KEY=secret-value, ...) into temporary .env files
+# to prove that Caissa never commits or leaks them. They are fixtures, not credentials.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "fake secrets used as test fixtures"
+paths = ['''skills/caissa-king/scripts/.*\.test\.ts''']

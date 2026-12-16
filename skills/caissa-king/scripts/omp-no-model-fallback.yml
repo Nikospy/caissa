@@ -1,0 +1,4 @@
+# Figure runs stay on the selected model. A user retry.fallbackChains entry otherwise
+# substitutes another model before the prompt (measured: haiku medium -> grok-4.7:high).
+retry:
+  modelFallback: false

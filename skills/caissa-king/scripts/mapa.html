@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--odswiez-->
+<title>Mapa joba</title>
+<style>
+/* Arkusz partii: nagłówek joba, szyna faz, figury, a pod spodem ruchy po kolei. Wzór: .wejscia/mapa-wzor.html, bez sieci. */
+:root {
+  --bg: #eef1f4; --sheet: #ffffff; --ink: #17202a; --muted: #5c6773; --line: #d6dce3;
+  --accent: #2f55c8; --accent-soft: #e3e9fb; --ok: #2b8a3e; --bad: #c92a2a; --bad-soft: #fdecec; --code-bg: #f4f6f9;
+  --r-krol: #a8650d; --r-sage: #1971c2; --r-queen: #9c36b5; --r-worker: #d9480f; --r-arbiter: #c92a2a;
+  --f-display: "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161c; --sheet: #182029; --ink: #e4e9ef; --muted: #93a0ad; --line: #2a3541;
+    --accent: #7d9bf0; --accent-soft: #1f2a44; --ok: #69db7c; --bad: #ff8787; --bad-soft: #3a1f22; --code-bg: #121820;
+    --r-krol: #f0a640; --r-sage: #74c0fc; --r-queen: #da77f2; --r-worker: #ff922b; --r-arbiter: #ff8787;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161c; --sheet: #182029; --ink: #e4e9ef; --muted: #93a0ad; --line: #2a3541;
+  --accent: #7d9bf0; --accent-soft: #1f2a44; --ok: #69db7c; --bad: #ff8787; --bad-soft: #3a1f22; --code-bg: #121820;
+  --r-krol: #f0a640; --r-sage: #74c0fc; --r-queen: #da77f2; --r-worker: #ff922b; --r-arbiter: #ff8787;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.55; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 60px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.wrap > * { min-width: 0; }
+h1, h2 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.9rem; font-weight: 700; }
+h2 { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+header { display: grid; gap: 10px; }
+.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 16px; }
+.job-id { font-family: var(--f-mono); font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
+.box { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; max-width: 75ch; overflow-wrap: anywhere; }
+.box b { font-family: var(--f-display); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); display: block; margin-bottom: 2px; }
+.box.bad { background: var(--bad-soft); border-color: var(--bad); }
+.box.bad b { color: var(--bad); }
+.totals, .links { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 0.85rem; }
+.totals b { color: var(--ink); font-weight: 600; }
+.links a { color: var(--accent); }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.live .dot { animation: puls 1.6s ease-in-out infinite; }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+@keyframes puls { 50% { opacity: 0.25; } }
+.rail { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-block: 8px; display: flex; gap: 4px; overflow-x: auto; }
+.step { flex: 1 0 auto; min-width: 72px; padding: 7px 8px; border-radius: 6px; background: var(--sheet); border: 1px solid var(--line); font-size: 0.8rem; color: var(--muted); display: flex; flex-direction: column; gap: 1px; }
+.step .k { font-family: var(--f-mono); font-size: 0.7rem; }
+.step .t { font-family: var(--f-display); font-weight: 600; font-size: 0.92rem; }
+.step.done { color: var(--ink); }
+.step.done .k::after { content: " ✓"; color: var(--ok); }
+.step.now { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.step.now .k::after { content: " ● teraz"; }
+.step.now.bad { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+.step.now.bad .k::after { content: " ■ stoi"; }
+.pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; margin-top: 8px; }
+.piece { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; min-width: 0; }
+.piece .g { grid-row: span 4; font-size: 1.9rem; line-height: 1; color: var(--rc); }
+.piece .n { font-family: var(--f-display); font-weight: 600; font-size: 1rem; }
+.piece .n small { font-family: var(--f-body); font-weight: 400; color: var(--muted); font-size: 0.75rem; }
+.piece .m { font-family: var(--f-mono); font-size: 0.74rem; color: var(--muted); overflow-wrap: anywhere; }
+.piece .s { font-size: 0.78rem; color: var(--muted); }
+.piece.aktywny { border-color: var(--rc); box-shadow: inset 3px 0 0 var(--rc); }
+.piece.aktywny .s { color: var(--rc); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar .spacer { flex: 1; }
+.chip { font: inherit; font-size: 0.8rem; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--sheet); color: var(--ink); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.moves { display: flex; flex-direction: column; background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.sep { padding: 6px 14px; background: var(--code-bg); border-top: 1px solid var(--line); font-family: var(--f-display); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.sep:first-child { border-top: 0; }
+details.mv { border-top: 1px solid var(--line); }
+.sep + details.mv { border-top: 0; }
+details.mv > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 3.2em 1.6em 1fr auto; gap: 4px 10px; padding: 10px 14px; align-items: start; }
+details.mv > summary::-webkit-details-marker { display: none; }
+details.mv > summary:hover { background: var(--code-bg); }
+.mv .no { font-family: var(--f-mono); color: var(--muted); font-size: 0.85rem; padding-top: 2px; }
+.mv .gl { font-size: 1.3rem; line-height: 1.2; color: var(--rc); }
+.mv .body { min-width: 0; }
+.mv .who { font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.mv .who .r { color: var(--rc); font-weight: 600; }
+.mv .tt { font-weight: 600; overflow-wrap: anywhere; }
+.mv .sk { color: var(--bad); font-size: 0.9rem; overflow-wrap: anywhere; }
+.mv .meta { text-align: right; font-size: 0.75rem; color: var(--muted); font-family: var(--f-mono); white-space: nowrap; }
+.mv .chev { display: inline-block; transition: transform .15s; }
+details.mv[open] .chev { transform: rotate(90deg); }
+.mv.trwa .tt::after { content: " · trwa"; color: var(--accent); font-weight: 500; }
+.detail { padding: 4px 14px 16px calc(14px + 4.8em + 20px); display: grid; gap: 12px; }
+.blk { min-width: 0; }
+.blk h3 { margin: 0 0 4px; font-family: var(--f-display); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.blk pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--f-mono); font-size: 0.8rem; line-height: 1.5; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; max-height: 460px; overflow: auto; }
+.blk .plik { font-family: var(--f-mono); font-size: 0.72rem; color: var(--muted); overflow-wrap: anywhere; margin-top: 4px; }
+.empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+.note { font-size: 0.8rem; color: var(--muted); margin: 0; }
+@media (max-width: 560px) {
+  details.mv > summary { grid-template-columns: 2.4em 1.4em 1fr; }
+  .mv .meta { grid-column: 3; text-align: left; }
+  .detail { padding-left: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .pill.live .dot { animation: none; } .mv .chev { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <h1>Mapa joba</h1>
+      <span class="job-id" id="jobid"></span>
+      <span class="pill" id="status"><span class="dot"></span><span id="status-t"></span></span>
+    </div>
+    <div class="box bad" id="blad-box" hidden><b>Dlaczego stoi</b><span id="blad"></span></div>
+    <div class="box" id="intent-box" hidden><b id="intent-h">Intencja gracza</b><span id="intent"></span></div>
+    <div class="box" id="poza-box" hidden><b>Poza zakresem głównym</b><div id="poza"></div></div>
+    <div class="box" id="przebieg-box" hidden><b id="przebieg"></b><div id="sprawdz"></div></div>
+    <div class="totals" id="totals"></div>
+    <div class="links" id="links"></div>
+  </header>
+  <nav class="rail" id="rail" aria-label="Fazy joba"></nav>
+  <section aria-labelledby="h-fig">
+    <h2 id="h-fig">Figury na planszy</h2>
+    <div class="pieces" id="pieces"></div>
+  </section>
+  <section aria-labelledby="h-mv" style="display:flex;flex-direction:column;gap:8px">
+    <div class="toolbar">
+      <h2 id="h-mv">Ruchy</h2>
+      <span class="spacer"></span>
+      <div id="filters" class="toolbar"></div>
+      <button class="chip" id="all-open" type="button">Rozwiń wszystko</button>
+    </div>
+    <div class="moves" id="moves"></div>
+    <p class="note" id="note"></p>
+  </section>
+</div>
+<script type="application/json" id="dane">/*dane*/</script>
+<script>
+const D = JSON.parse(document.getElementById("dane").textContent);
+const FAZY = [["recon", "Rozpoznanie"], ["sage", "Krytyka"], ["feasibility", "Wykonalność"], ["synthesis", "Propozycja"], ["go", "„go”"],
+  ["queen", "Plan"], ["worker", "Wykonanie"], ["checks", "Sprawdzenia"], ["arbiter", "Arbiter"], ["land", "Lądowanie"], ["complete", "Koniec"]];
+const ROLE = { krol: { g: "♔", n: "Król" }, sage: { g: "♗", n: "Mędrzec" }, queen: { g: "♕", n: "Królowa" }, worker: { g: "♖", n: "Wykonawca" }, arbiter: { g: "⚖", n: "Arbiter" } };
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const rola = (r) => ROLE[r] || { g: "♙", n: r };
+const godz = (iso) => { try { return new Date(iso).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); } catch { return ""; } };
+const czas = (ms) => ms == null ? "" : ms < 60000 ? `${Math.round(ms / 1000)} s` : `${(ms / 60000).toFixed(1)} min`;
+const usd = (v) => v == null ? "" : `$${Number(v).toFixed(2)}`;
+const model = (x) => [x.model, x.prewalkInto && `→ ${x.prewalkInto}`, x.thinking && `thinking ${x.thinking}`].filter(Boolean).join(" · ");
+
+// Rozwinięte ruchy przetrwają odświeżenie: localStorage per job, bez niego strona działa tak samo.
+const KLUCZ = "caissa-mapa:" + D.katalog;
+let otwarte = new Set();
+try { otwarte = new Set(JSON.parse(localStorage.getItem(KLUCZ) || "[]")); } catch {}
+const zapamietaj = () => { try { localStorage.setItem(KLUCZ, JSON.stringify([...otwarte])); } catch {} };
+let filtr = "wszystkie";
+
+function naglowek() {
+  document.title = `Mapa joba ${D.job}`;
+  $("jobid").textContent = `job: ${D.job}`;
+  $("status").className = "pill" + (D.trwa ? " live" : "") + (D.blad ? " bad" : "");
+  $("status-t").textContent = D.stanOpis + (D.trwa ? " · odświeża się co 5 s" : "");
+  if (D.blad) { $("blad-box").hidden = false; $("blad").textContent = D.blad; }
+  const intencja = D.intencja || D.cel;
+  if (intencja) { $("intent-box").hidden = false; $("intent-h").textContent = D.intencja ? "Intencja gracza" : "Cel"; $("intent").textContent = intencja; }
+  if (D.outOfScope?.length) {
+    $("poza-box").hidden = false;
+    D.outOfScope.forEach((path) => $("poza").append(el("div", "mono", path)));
+  }
+  if (D.playerReport) {
+    $("przebieg-box").hidden = false;
+    $("przebieg").textContent = D.playerReport.declaration;
+    if (D.playerReport.selfCheck.length) {
+      $("sprawdz").append(el("b", null, "Sprawdź sam:"));
+      const steps = el("ol");
+      D.playerReport.selfCheck.forEach(step => steps.append(el("li", null, step)));
+      $("sprawdz").append(steps);
+    }
+  }
+  const add = (label, val) => { const s = el("span"); s.append(label + " ", el("b", null, val)); $("totals").append(s); };
+  const koszt = D.ruchy.reduce((a, r) => a + (Number(r.kosztUsd) || 0), 0);
+  add("ruchów", String(D.ruchy.length));
+  if (koszt) add("koszt (wg klienta)", usd(koszt));
+  const praca = D.ruchy.reduce((a, r) => a + (r.czasMs || 0), 0);
+  if (praca) add("czas figur", czas(praca));
+  add("zapis", godz(D.aktualizacja));
+  D.linki.forEach((l) => { const a = el("a", null, l.nazwa); a.href = l.href; $("links").append(a); });
+  const idx = FAZY.findIndex(([k]) => k === D.faza);
+  FAZY.forEach(([k, t], i) => {
+    const st = el("div", "step" + (i < idx || (i === idx && D.stan === "complete") ? " done" : i === idx ? " now" + (D.blad ? " bad" : "") : ""));
+    st.append(el("span", "k", String(i + 1)), el("span", "t", t));
+    $("rail").append(st);
+  });
+  D.figury.forEach((f) => {
+    const p = el("div", "piece" + (f.aktywny ? " aktywny" : ""));
+    p.style.setProperty("--rc", `var(--r-${f.rola})`);
+    const n = el("span", "n", rola(f.rola).n + " "); n.append(el("small", null, f.kontekst));
+    p.append(el("span", "g", rola(f.rola).g), n, el("span", "m", model(f)), el("span", "s", f.stan));
+    $("pieces").append(p);
+  });
+  $("note").textContent = D.trwa ? "Job trwa: strona odświeża się sama. Kliknij ruch, żeby zobaczyć zlecenie i odpowiedź figury." : "Job nie pracuje: strona się nie odświeża. Kliknij ruch, żeby zobaczyć zlecenie i odpowiedź figury.";
+}
+
+function filtry() {
+  const box = $("filters"); box.replaceChildren();
+  ["wszystkie", ...Object.keys(ROLE).filter((r) => D.ruchy.some((m) => m.rola === r))].forEach((r) => {
+    const b = el("button", "chip", r === "wszystkie" ? "Wszystkie" : ROLE[r].n);
+    b.type = "button"; b.setAttribute("aria-pressed", String(filtr === r));
+    b.onclick = () => { filtr = r; filtry(); ruchy(); };
+    box.append(b);
+  });
+}
+
+function blok(tytul, tekst, plik) {
+  const b = el("div", "blk");
+  b.append(el("h3", null, tytul), el("pre", null, tekst));
+  if (plik) b.append(el("div", "plik", plik));
+  return b;
+}
+
+function ruchy() {
+  const box = $("moves"); box.replaceChildren();
+  const lista = D.ruchy.filter((r) => filtr === "wszystkie" || r.rola === filtr);
+  if (!lista.length) { box.append(el("div", "empty", "Pierwszy ruch pojawi się tu, gdy figura zacznie pracę.")); return; }
+  const nr = new Map(D.ruchy.map((r, i) => [r.id, i + 1]));
+  let grupa = null;
+  lista.forEach((r) => {
+    const g = `${r.kontekst}:${r.krok}`;
+    if (g !== grupa) { grupa = g; box.append(el("div", "sep", (FAZY.find(([k]) => k === r.krok) || [, r.krok])[1])); }
+    const d = el("details", "mv" + (r.trwa ? " trwa" : ""));
+    d.style.setProperty("--rc", `var(--r-${r.rola})`);
+    d.open = otwarte.has(r.id);
+    d.addEventListener("toggle", () => { d.open ? otwarte.add(r.id) : otwarte.delete(r.id); zapamietaj(); });
+    const s = el("summary"), body = el("div", "body"), who = el("div", "who");
+    who.append(el("span", "r", rola(r.rola).n), el("span", "mono", model(r)), el("span", "mono", r.label));
+    body.append(who, el("div", "tt", r.tytul));
+    if (r.exit) body.append(el("div", "sk", `Zakończone z kodem ${r.exit}${r.problem ? `: ${r.problem}` : ""}`));
+    const meta = el("div", "meta");
+    meta.append(el("div", null, godz(r.at)));
+    const ext = [czas(r.czasMs), usd(r.kosztUsd)].filter(Boolean).join(" · ");
+    if (ext) meta.append(el("div", null, ext));
+    meta.append(el("div", "chev", "›"));
+    s.append(el("span", "no", `${nr.get(r.id)}.`), el("span", "gl", rola(r.rola).g), body, meta);
+    const det = el("div", "detail");
+    if (r.przebieg) det.append(blok("Narzędzia, których użyła", r.przebieg));
+    det.append(r.pytanie ? blok("Zlecenie", r.pytanie, r.pytaniePlik) : blok("Zlecenie", "Brak zapisanego zlecenia."));
+    det.append(r.odpowiedz ? blok("Odpowiedź", r.odpowiedz, r.odpowiedzPlik) : blok("Odpowiedź", r.trwa ? "…figura jeszcze pracuje." : "Brak odpowiedzi w dowodach.", r.odpowiedzPlik));
+    d.append(s, det);
+    box.append(d);
+  });
+  $("all-open").textContent = D.ruchy.length && D.ruchy.every((r) => otwarte.has(r.id)) ? "Zwiń wszystko" : "Rozwiń wszystko";
+}
+
+$("all-open").onclick = () => {
+  const zamknij = D.ruchy.length && D.ruchy.every((r) => otwarte.has(r.id));
+  D.ruchy.forEach((r) => zamknij ? otwarte.delete(r.id) : otwarte.add(r.id));
+  zapamietaj(); ruchy();
+};
+
+naglowek(); filtry(); ruchy();
+</script>
+</body>
+</html>

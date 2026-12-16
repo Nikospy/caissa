@@ -1,0 +1,49 @@
+{
+  "openai-codex": {
+    "family": "openai",
+    "models": {
+      "gpt-6-astra": { "trial": false },
+      "gpt-6.1-sol": { "trial": true },
+      "gpt-6.1-terra": { "trial": true },
+      "gpt-6-luna": { "trial": true }
+    }
+  },
+  "anthropic": {
+    "family": "claude",
+    "models": {
+      "claude-opus-5-5": { "trial": false, "nativeAlias": "opus" },
+      "claude-sonnet-5-5": { "trial": true, "nativeAlias": "sonnet" },
+      "claude-haiku-5-5": { "trial": true, "nativeAlias": "haiku" },
+      "claude-fable-5-1": { "trial": true },
+      "claude-mythos-5-1": { "trial": false }
+    }
+  },
+  "xai-oauth": {
+    "family": "grok",
+    "models": { "grok-4.7": { "trial": true } }
+  },
+  "antigravity": {
+    "family": "gemini",
+    "client": "agy",
+    "models": {
+      "gemini-4-carbon-low": { "trial": false },
+      "gemini-4-carbon-medium": { "trial": false },
+      "gemini-4-carbon-high": { "trial": false },
+      "gemini-4-neon-low": { "trial": true },
+      "gemini-4-neon-medium": { "trial": true },
+      "gemini-4-neon-high": { "trial": true },
+      "gemini-4-neon-xhigh": { "trial": true },
+      "gemini-4-hydrogen-low": { "trial": true },
+      "gemini-4-hydrogen-medium": { "trial": true },
+      "gemini-4-hydrogen-high": { "trial": true },
+      "gemini-4-hydrogen-xhigh": { "trial": true }
+    }
+  },
+  "zai": {
+    "family": "glm",
+    "models": {
+      "glm-5.3-flash": { "trial": true },
+      "glm-5.3": { "trial": true }
+    }
+  }
+}

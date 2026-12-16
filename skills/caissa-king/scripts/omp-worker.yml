@@ -1,0 +1,36 @@
+# Worker discovery isolation for omp 18.10.1; preserve project AGENTS.md.
+# Refresh providers with:
+# bun -e 'import {getAllProvidersInfo} from "<global node_modules>/@oh-my-pi/pi-coding-agent/src/discovery/index.ts"; console.log(getAllProvidersInfo().filter(p=>p.id!=="agents-md").map(p=>"  - "+p.id).join("\n"))'
+# runtime.ts adds portable skill directories and the explicit Herdr extension
+# through a temporary --config in job state, never in the player's worktree.
+disabledProviders:
+  - native
+  - skillshare
+  - omp-plugins
+  - claude
+  - agent-plugins
+  - claude-plugins
+  - agents
+  - codex
+  - gemini
+  - opencode
+  - cursor
+  - windsurf
+  - cline
+  - github
+  - vscode
+  - claude-md
+  - custom-context
+  - omp-managed
+  - mcp-json
+  - ssh-json
+  - builtin-defaults
+skills:
+  includeSkills:
+    - skrypty
+# S-10 (client-app, 2026-10-23): a backgrounded check never reports back under --print, so the worker ended without JSON.
+async:
+  enabled: false
+bash:
+  autoBackground:
+    enabled: false

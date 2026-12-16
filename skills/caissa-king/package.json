@@ -1,0 +1,20 @@
+{
+  "name": "caissa-king",
+  "private": true,
+  "bin": {
+    "caissa": "scripts/caissa.ts"
+  },
+  "scripts": {
+    "test": "bun install --frozen-lockfile --cwd ../../fixtures/zadania >/dev/null && bun test --timeout 30000 --preload ./scripts/test-home.ts scripts",
+    "typecheck": "tsc --noEmit"
+  },
+  "knip": {
+    "entry": [
+      "scripts/caissa.ts"
+    ]
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.3",
+    "typescript": "^7.0.2"
+  }
+}

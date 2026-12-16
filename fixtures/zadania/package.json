@@ -1,0 +1,13 @@
+{
+  "name": "zadania",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "bun scripts/ensure-env.ts && bun --env-file=.env.test setup.ts",
+    "test": "bun --env-file=.env.test test",
+    "smoke": "bun --env-file=.env.test scripts/http-smoke.ts"
+  },
+  "dependencies": {
+    "hono": "4.13.13"
+  }
+}

@@ -1,0 +1,28 @@
+# Discovery isolation for omp 18.10.1; keep only project AGENTS.md.
+# Refresh both isolation overlays with:
+# bun -e 'import {getAllProvidersInfo} from "<global node_modules>/@oh-my-pi/pi-coding-agent/src/discovery/index.ts"; console.log(getAllProvidersInfo().filter(p=>p.id!=="agents-md").map(p=>"  - "+p.id).join("\n"))'
+disabledProviders:
+  - native
+  - skillshare
+  - omp-plugins
+  - claude
+  - agent-plugins
+  - claude-plugins
+  - agents
+  - codex
+  - gemini
+  - opencode
+  - cursor
+  - windsurf
+  - cline
+  - github
+  - vscode
+  - claude-md
+  - custom-context
+  - omp-managed
+  - mcp-json
+  - ssh-json
+  - builtin-defaults
+extensions: []
+skills:
+  customDirectories: []
