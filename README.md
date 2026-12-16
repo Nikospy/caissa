@@ -2,7 +2,20 @@
 
 **You approve outcomes, not commands.** Caissa is a personal orchestrator for AI coding agents. You tell one session, the king, *what* you want and *why*. Worker agents in Herdr terminal panes do the work in isolated Git worktrees, a judge from a different model family reviews the exact commit that would land, and the result is merged locally with `--ff-only`. You speak twice per job: "go" and "accepted".
 
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/c-dark.gif">
+    <img src="docs/media/c-light.gif" alt="One Caissa ticket: workers build in parallel, a program runs every check, an arbiter from another model family says NO, the work is fixed, then YES and a local fast-forward merge." width="960">
+  </picture>
+</p>
+
 ## The belief it overturns
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/b-dark.gif">
+  <img src="docs/media/b-light.gif" alt="Agents today: you are the loop, nine steps. With Caissa: you say go, the loop runs without you, you accept." width="960">
+</picture>
 
 Supervising agents is usually sold as approving every command. In practice that produced the opposite of safety: in the pilot that led to this design, a permission-heavy first version spent 5.5 hours for 2 merges and 43 manual approvals, while a hand-run sprint the same day finished 4 merges in about 4 hours (the numbers are from the author's own notes in [vision.md](vision.md), not a benchmark).
 

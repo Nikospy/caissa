@@ -1,0 +1,8 @@
+{
+  "name": "caissa-hero",
+  "private": true,
+  "type": "module",
+  "description": "Records the README visuals from source.html (headless Playwright + ffmpeg).",
+  "scripts": { "record": "node record.mts" },
+  "devDependencies": { "playwright": "1.65.2" }
+}

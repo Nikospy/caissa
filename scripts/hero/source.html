@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caissa: you make one move</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 32px; --s6: 48px; --s7: 64px; --s8: 96px;
+    --bg: #fafaf8; --ink: #161616; --ink2: #6b6a63; --line: #dddcd6; --fill: #d6d5cd;
+    --accent: #b3261e; --ok: #1d6b3a; --on: #fff; --r: 2px;
+    --sym: "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols2", "DejaVu Sans", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141412; --ink: #f1efe8; --ink2: #a3a198; --line: #2e2d29; --fill: #45443e; --accent: #ff8a7a; --ok: #8fd6a6; --on: #141412; }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 16px/24px system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: var(--s7) var(--s5) var(--s8); }
+  .label { font-size: 12px; line-height: 16px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink2); }
+  h1 { font-size: 48px; line-height: 52px; font-weight: 700; max-width: 16ch; margin-top: var(--s4); text-wrap: balance; }
+  h2 { font-size: 32px; line-height: 40px; font-weight: 700; max-width: 24ch; margin-top: var(--s3); text-wrap: balance; }
+  p { max-width: 58ch; }
+  .lede { margin-top: var(--s4); font-size: 20px; line-height: 32px; color: var(--ink2); }
+  section { margin-top: var(--s8); }
+
+  /* Beat 1: two timelines */
+  .lines { margin-top: var(--s6); display: grid; grid-template-columns: 160px repeat(9, minmax(0, 1fr)); row-gap: var(--s6); align-items: start; }
+  .lines .name { font-weight: 700; line-height: 16px; padding-top: 0; }
+  .lines .name small { display: block; margin-top: var(--s2); font-weight: 400; font-size: 14px; line-height: 20px; color: var(--ink2); }
+  .tick { position: relative; padding-top: var(--s4); font-size: 12px; line-height: 16px; color: var(--ink2); }
+  .tick::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--fill); }
+  .tick::after { content: ""; position: absolute; left: 0; top: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); }
+  .tick.last::before { right: auto; width: 16px; }
+  .tick b { display: block; font-size: 14px; line-height: 20px; color: var(--ink); }
+  .run { grid-column: span 7; position: relative; padding-top: var(--s4); font-size: 14px; line-height: 20px; }
+  .run::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 12px; background: var(--ink); border-radius: var(--r); }
+
+  /* Beat 2: the board */
+  .board { margin-top: var(--s6); overflow-x: auto; }
+  svg { display: block; width: 100%; min-width: 880px; height: auto; font-family: system-ui, sans-serif; }
+  .ink { stroke: var(--ink); fill: none; } .thin { stroke: var(--ink2); stroke-width: 1.5; fill: none; }
+  .outer { stroke: var(--ink); stroke-width: 3; fill: none; } .no { stroke: var(--accent); stroke-width: 3; fill: none; }
+  .node { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; }
+  .glyph { font-family: var(--sym); font-size: 34px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+  .t1 { font-size: 16px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+  .t2 { font-size: 13px; fill: var(--ink2); text-anchor: middle; }
+  .cap { font-size: 12px; letter-spacing: .05em; fill: var(--ink2); }
+  .big { font-size: 22px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+  .acc { fill: var(--accent); } .accfill { fill: var(--accent); stroke: none; }
+  .head { fill: var(--ink); } .head2 { fill: var(--ink2); } .headno { fill: var(--accent); }
+
+  .t3 { font-size: 13px; fill: var(--ink); }
+  .bar { fill: var(--fill); }
+  .dim, .card, .row, #you { transition: opacity 200ms; }
+  svg:not(.still) .dim { opacity: .22; } svg:not(.still) .dim.lit { opacity: 1; }
+  svg:not(.still) .row { opacity: 0; } svg:not(.still) .row.lit { opacity: 1; }
+  svg:not(.still) .card { opacity: .35; } svg:not(.still) .card.lit { opacity: 1; }
+  svg:not(.still) #you.away { opacity: .3; }
+  .frame { fill: var(--bg); stroke: var(--ink); stroke-width: 1; } .barink { fill: var(--ink); }
+  .pv { transition: opacity 200ms; }
+  svg.still #pv1 .frame, #plan.chosen #pv1 .frame { stroke-width: 3; }
+  #plan.chosen #pv0.lit, #plan.chosen #pv2.lit { opacity: .3; }
+  .rail { stroke: var(--line); stroke-width: 2; fill: none; }
+  #railok { stroke: var(--ok); stroke-width: 2; fill: none; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 400ms; }
+  .sdot { fill: var(--bg); stroke: var(--ink2); stroke-width: 1.5; transition: fill 200ms, stroke 200ms; }
+  .stt { fill: var(--ink2); transition: fill 200ms; }
+  .st.now .sdot { stroke: var(--ink); stroke-width: 4; } .st.now .stt, .st.done .stt { fill: var(--ink); }
+  .st.done .sdot { fill: var(--ok); stroke: var(--ok); }
+  @keyframes ring { 50% { stroke-width: 7; } }
+  svg:not(.still) .st.now .sdot { animation: ring 900ms ease-in-out infinite; }
+  #mapup.lit { fill: var(--ink); font-weight: 600; }
+  .askb { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
+  .tok { fill: var(--ink); } .tok.red { fill: var(--accent); }
+  #tick { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 300ms; }
+  svg:not(.still) #tick.undone { stroke-dashoffset: 1; transition: none; }
+  @keyframes busy { 50% { stroke-width: 5; } }
+  #workers.busy circle, #workers.busy1 circle:first-of-type { animation: busy 600ms ease-in-out infinite; }
+  @keyframes think { 50% { opacity: .45; } }
+  #arb.think { animation: think 400ms ease-in-out infinite; }
+  #merged { transform-origin: 1120px 250px; transition: transform 200ms; } #merged.pop { transform: scale(1.8); }
+  .steps { margin-top: var(--s5); padding: 0; list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s4); }
+  .steps li { counter-increment: s; font-size: 14px; line-height: 20px; color: var(--ink2); padding-top: var(--s2); border-top: 2px solid var(--line); transition: color 200ms, border-color 200ms; }
+  .steps li::before { content: attr(data-n); display: block; font-weight: 700; }
+  .steps li.on { color: var(--ink); border-color: var(--ink); }
+  .ctl { margin-top: var(--s4); display: flex; gap: var(--s2); }
+  button { font: 600 14px/24px system-ui, sans-serif; color: var(--ink); background: none; border: 1px solid var(--ink); border-radius: var(--r); padding: var(--s2) var(--s3); min-height: 44px; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* Beat 3: three swaps */
+  .swaps { margin-top: var(--s6); border-top: 1px solid var(--ink); }
+  .swap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s5); padding: var(--s5) 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .swap s { font-size: 20px; line-height: 32px; color: var(--ink2); text-decoration-thickness: 2px; text-decoration-color: var(--accent); }
+  .swap strong { display: block; font-size: 24px; line-height: 32px; }
+  .swap span { display: block; margin-top: var(--s2); color: var(--ink2); max-width: 52ch; }
+  .close { margin-top: var(--s8); font-size: 32px; line-height: 40px; font-weight: 700; max-width: 22ch; text-wrap: balance; }
+  .close + p { margin-top: var(--s3); color: var(--ink2); }
+
+  @media (max-width: 760px) {
+    main { padding: var(--s6) var(--s3) var(--s7); }
+    h1 { font-size: 32px; line-height: 40px; } h2 { font-size: 24px; line-height: 32px; } .close { font-size: 24px; line-height: 32px; }
+    .lines { grid-template-columns: repeat(9, minmax(0, 1fr)); row-gap: var(--s3); }
+    .lines .name { grid-column: 1 / -1; margin-top: var(--s4); }
+    .tick b, .tick span { display: none; } .tick.keep b { display: block; }
+    .swap { grid-template-columns: 1fr; gap: var(--s2); }
+    .steps { grid-template-columns: 1fr; gap: var(--s2); }
+    .steps:has(li.on) li:not(.on) { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="label">Caissa · a way of working with AI coding agents</p>
+  <h1>You make one move. The board plays the rest.</h1>
+  <p class="lede">AI agents can already write the code. What they still need is someone watching. Caissa removes the watching: you say what you want and why, say “go”, and come back to code that is merged and has been judged by a stranger.</p>
+
+  <section>
+    <p class="label">The difference</p>
+    <h2>Where you are needed</h2>
+    <div class="lines">
+      <div class="name">Agents today<small>you are the loop</small></div>
+      <div class="tick"><b>ask</b></div><div class="tick"><b>read</b></div><div class="tick"><b>correct</b></div>
+      <div class="tick"><b>ask again</b></div><div class="tick"><b>test</b></div><div class="tick"><b>correct</b></div>
+      <div class="tick"><b>review</b></div><div class="tick"><b>ask again</b></div><div class="tick last"><b>merge</b></div>
+
+      <div class="name">With Caissa<small>you are the two ends</small></div>
+      <div class="tick last keep"><b>“go”</b></div>
+      <div class="run">the loop runs without you</div>
+      <div class="tick last keep"><b>accept</b></div>
+    </div>
+  </section>
+
+  <section>
+    <p class="label">The idea</p>
+    <h2>You stand outside the board. One piece is not on your side.</h2>
+    <p class="lede" style="font-size:16px;line-height:24px">You talk with one agent. You pick one of three proposals for how it will look and work, and together you write a roadmap of tickets. Then every ticket runs the loop, corrects itself, and the next one starts by itself. You come back to a finished milestone and the proof.</p>
+    <div class="board">
+      <svg id="board" class="still" viewBox="0 0 1224 690" role="img" aria-label="You and the King pick one of three proposals and write a roadmap of tickets. You say go and step away. Each ticket runs the loop. Inside a closed board the Queen splits the work, workers build in parallel, a program runs every check and an Arbiter from a different AI family says yes or no. No sends the work back to the workers. Yes merges the code, updates the project map, and the King takes the next ticket by itself. Once the board stops to ask you one question. You come back to a finished milestone with verdicts and screenshots.">
+        <defs>
+          <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="head"/></marker>
+          <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="head2"/></marker>
+          <marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="headno"/></marker>
+        </defs>
+
+        <!-- the roadmap written in the talk with the King -->
+        <g id="road" class="card">
+          <text x="150" y="30" class="cap">ROADMAP · WRITTEN WITH THE KING</text>
+          <text x="150" y="58" class="t1" style="text-anchor:start">M-1 · Shopping together</text>
+          <text id="roadcount" x="150" y="80" class="t2" style="text-anchor:start">0 of 4 done</text>
+        </g>
+        <path d="M420 100H960" class="rail"/>
+        <path id="railok" d="M420 100H960" pathLength="1"/>
+        <g id="st0" class="row st"><text x="411" y="48" class="t2 sid">S-1</text><text x="411" y="68" class="t3 stt">Live sync between phones</text><circle cx="420" cy="100" r="9" class="sdot"/></g>
+        <g id="st1" class="row st"><text x="591" y="48" class="t2 sid">S-2</text><text x="591" y="68" class="t3 stt">See who took an item</text><circle cx="600" cy="100" r="9" class="sdot"/></g>
+        <g id="st2" class="row st"><text x="771" y="48" class="t2 sid">S-3</text><text x="771" y="68" class="t3 stt">Check off without signal</text><circle cx="780" cy="100" r="9" class="sdot"/></g>
+        <g id="st3" class="row st"><text x="951" y="48" class="t2 sid">S-4</text><text x="951" y="68" class="t3 stt">Prices per shop</text><circle cx="960" cy="100" r="9" class="sdot"/></g>
+
+        <g transform="translate(0,130)">
+
+        <rect x="290" y="70" width="760" height="370" rx="2" class="ink" stroke-width="1.5" stroke-dasharray="2 6"/>
+        <text x="310" y="100" class="cap">RUNS WITHOUT YOU</text>
+
+        <!-- what you give: a choice and a plan -->
+        <g id="plan" class="card">
+          <rect x="150" y="56" width="112" height="150" rx="2" class="node"/>
+          <text x="162" y="76" class="cap">3 PROPOSALS</text>
+          <g id="pv0" class="row pv"><rect x="162" y="86" width="26" height="34" rx="1" class="frame"/><rect x="166" y="91" width="18" height="3" class="bar"/><rect x="166" y="99" width="8" height="16" class="bar"/><rect x="176" y="99" width="8" height="16" class="bar"/></g>
+          <g id="pv1" class="row pv"><rect x="193" y="86" width="26" height="34" rx="1" class="frame"/><rect x="197" y="91" width="5" height="24" class="bar"/><rect x="205" y="91" width="10" height="3" class="bar"/><rect x="205" y="98" width="10" height="3" class="bar"/><rect x="205" y="105" width="7" height="3" class="bar"/></g>
+          <g id="pv2" class="row pv"><rect x="224" y="86" width="26" height="34" rx="1" class="frame"/><rect x="228" y="91" width="18" height="12" class="bar"/><rect x="228" y="107" width="18" height="3" class="bar"/><rect x="228" y="113" width="12" height="3" class="bar"/></g>
+          <text x="162" y="142" class="cap">PLAN</text>
+          <g id="pl0" class="row"><path d="M162 156l4 4 7-9" class="ink" stroke-width="2"/><rect x="182" y="153" width="66" height="4" class="bar"/></g>
+          <g id="pl1" class="row"><path d="M162 172l4 4 7-9" class="ink" stroke-width="2"/><rect x="182" y="169" width="52" height="4" class="bar"/></g>
+          <g id="pl2" class="row"><path d="M162 188l4 4 7-9" class="ink" stroke-width="2"/><rect x="182" y="185" width="60" height="4" class="bar"/></g>
+        </g>
+        <!-- what you get: proof you can look at -->
+        <g id="proof" class="card">
+          <rect x="150" y="296" width="112" height="150" rx="2" class="node"/>
+          <text x="162" y="316" class="cap">PROOF</text>
+          <g id="pr0" class="row"><path d="M162 334l4 4 7-9" class="ink" stroke-width="2"/><text id="prcount" x="182" y="340" class="t3">4 of 4 · YES</text></g>
+          <text x="162" y="384" class="cap">SCREENSHOTS</text>
+          <g id="ps0" class="row"><rect x="162" y="394" width="50" height="38" rx="1" class="frame"/><rect x="162" y="394" width="50" height="7" class="barink"/><rect x="167" y="407" width="16" height="20" class="bar"/><rect x="187" y="407" width="20" height="4" class="bar"/><rect x="187" y="415" width="14" height="4" class="bar"/></g>
+          <g id="ps1" class="row"><rect x="222" y="394" width="24" height="38" rx="3" class="frame"/><rect x="227" y="401" width="14" height="8" class="bar"/><rect x="227" y="413" width="14" height="3" class="bar"/><rect x="227" y="419" width="9" height="3" class="bar"/></g>
+        </g>
+
+        <g id="you">
+          <circle cx="80" cy="250" r="40" class="node" stroke-width="3"/>
+          <text x="80" y="256" class="big">You</text>
+          <text x="80" y="176" class="t2">say what</text><text x="80" y="194" class="t2">and why</text>
+        </g>
+        <g id="ask" class="row"><rect x="10" y="112" width="140" height="32" rx="16" class="askb"/><text x="80" y="133" class="t1">one question?</text></g>
+        <g id="go" class="dim">
+          <path d="M122 250H322" class="outer" marker-end="url(#a)"/>
+          <text x="206" y="236" class="big">“go”</text>
+        </g>
+        <g id="ret" class="dim">
+          <path d="M1120 259V500H80V294" class="outer" marker-end="url(#a)"/>
+          <text x="600" y="528" class="t1">you come back to a finished milestone, with proof</text>
+        </g>
+        <g id="next" class="dim">
+          <path d="M1120 241V36H360V214" class="thin" stroke-dasharray="6 6" marker-end="url(#b)"/>
+          <text x="740" y="26" class="t1">then the next ticket, by itself</text>
+        </g>
+
+        <path d="M394 250H462" class="thin" marker-end="url(#b)"/>
+        <path d="M534 250L634 192M534 250H634M534 250L634 308" class="thin" marker-end="url(#b)"/>
+        <path d="M686 192L786 250M686 250H786M686 308L786 250" class="thin" marker-end="url(#b)"/>
+        <path d="M850 250H918" class="thin" marker-end="url(#b)"/>
+
+        <circle cx="360" cy="250" r="32" class="node"/><text x="360" y="250" class="glyph">♔</text>
+        <text x="360" y="372" class="t1">King</text><text x="360" y="392" class="t2">the one agent</text><text x="360" y="410" class="t2">you talk to</text>
+        <circle cx="500" cy="250" r="32" class="node"/><text x="500" y="250" class="glyph">♕</text>
+        <text x="500" y="372" class="t1">Queen</text><text x="500" y="392" class="t2">splits the work</text><text x="500" y="410" class="t2">into tasks</text>
+        <g id="workers">
+          <circle cx="660" cy="192" r="24" class="node"/><text x="660" y="192" class="glyph" style="font-size:26px">♙</text>
+          <circle cx="660" cy="250" r="24" class="node"/><text x="660" y="250" class="glyph" style="font-size:26px">♙</text>
+          <circle cx="660" cy="308" r="24" class="node"/><text x="660" y="308" class="glyph" style="font-size:26px">♙</text>
+        </g>
+        <text x="660" y="372" class="t1">Workers</text><text x="660" y="392" class="t2">build in parallel,</text><text x="660" y="410" class="t2">each one alone</text>
+        <rect x="790" y="220" width="60" height="60" rx="2" class="node"/>
+        <path id="tick" d="M806 251l10 10 18-22" class="ink" stroke-width="3" pathLength="1"/>
+        <text x="820" y="372" class="t1">Program</text><text x="820" y="392" class="t2">not an AI:</text><text x="820" y="410" class="t2">runs every check</text>
+        <path id="arb" d="M960 208L1002 250L960 292L918 250z" class="accfill"/>
+        <text x="960" y="372" class="t1 acc">Arbiter</text><text x="960" y="392" class="t2">a different AI family</text><text x="960" y="410" class="t2">gives the verdict</text>
+        <g id="no" class="dim">
+          <path d="M960 206V136H660V164" class="no" marker-end="url(#c)"/>
+          <text x="810" y="124" class="t1 acc">NO: fix it and come back</text>
+        </g>
+        <g id="yes" class="dim">
+          <path d="M1002 250H1112" class="outer"/>
+          <text x="1058" y="276" class="t1">YES</text>
+        </g>
+        <circle id="merged" cx="1120" cy="250" r="9" class="head"/>
+        <text x="1136" y="255" class="t1" style="text-anchor:start">merged</text>
+        <text id="mapup" x="1136" y="284" class="t2 dim" style="text-anchor:start">map updated</text>
+        <g id="toks"></g>
+        </g>
+      </svg>
+    </div>
+    <ol class="steps" id="steps">
+      <li>You and the King talk: three visual proposals to pick from, then a roadmap of tickets.</li>
+      <li>You say “go” and step away.</li>
+      <li>Each ticket runs the loop. A NO from the Arbiter sends the work round again.</li>
+      <li>When a decision is yours, the board stops and asks you one question.</li>
+      <li>After a YES the ticket is done and the map is updated. The King takes the next one.</li>
+      <li>You come back to a finished milestone, with proof: verdicts and screenshots.</li>
+    </ol>
+    <p class="ctl"><button id="toggle" type="button">Pause</button><button id="replay" type="button">Replay</button></p>
+  </section>
+
+  <section>
+    <p class="label">Why it holds</p>
+    <h2>Three swaps</h2>
+    <div class="swaps">
+      <div class="swap"><s>Ask the model nicely</s><div><strong>The program enforces it.</strong><span>A rule that matters is code. An instruction is something a model can skip; a program is not.</span></div></div>
+      <div class="swap"><s>The author grades its own work</s><div><strong>A stranger gives the verdict.</strong><span>Whoever wrote the code, a model from another family judges it, and judges the exact thing that will be merged.</span></div></div>
+      <div class="swap"><s>Guess and keep going</s><div><strong>Stop and ask one question.</strong><span>When a decision is yours, the board waits. You are asked only about what cannot be undone.</span></div></div>
+    </div>
+  </section>
+
+  <p class="close">You are the player, not one of the pieces.</p>
+  <p>Caissa is named after the goddess of chess. It is one developer's way of working, built on real projects and still changing.</p>
+</main>
+<script>
+  const svg = document.getElementById("board"), NS = "http://www.w3.org/2000/svg", $ = (q) => svg.querySelector(q);
+  const toks = $("#toks"), steps = [...document.querySelectorAll("#steps li")].map((li, i) => (li.dataset.n = i + 1, li)), toggle = document.getElementById("toggle");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let gen = 0, paused = false, running = false, sp = 1;
+  const ST = 4;
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  async function wait(ms, g) { let t = 0, last = performance.now(); while (t < ms * sp) { const now = await frame(); if (g !== gen) throw 0; if (!paused) t += now - last; last = now; } }
+  const cache = {};
+  function path(d) { if (!cache[d]) { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("fill", "none"); p.setAttribute("visibility", "hidden"); toks.before(p); cache[d] = p; } return cache[d]; }
+  function tok(red) { const c = document.createElementNS(NS, "circle"); c.setAttribute("r", 7); c.setAttribute("class", red ? "tok red" : "tok"); c.setAttribute("cx", -20); toks.append(c); return c; }
+  async function move(el, d, ms, g) { const p = path(d), L = p.getTotalLength(); let t = 0, last = performance.now();
+    for (;;) { const k = Math.min(1, t / (ms * sp)), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, pt = p.getPointAtLength(L * e);
+      el.setAttribute("cx", pt.x); el.setAttribute("cy", pt.y); follow(pt.x); if (k >= 1) return; const now = await frame(); if (g !== gen) throw 0; if (!paused) t += now - last; last = now; } }
+  // On a narrow screen the board scrolls sideways; the view follows the moving token like a camera.
+  function follow(x) { const b = svg.parentElement; if (b.scrollWidth <= b.clientWidth) return; b.scrollLeft = x * svg.clientWidth / 1224 - b.clientWidth / 2; }
+  const lit = (q, on = true) => $(q).classList.toggle("lit", on);
+  const step = (n) => steps.forEach((li, i) => li.classList.toggle("on", i === n - 1));
+  const W = [192, 250, 308];
+  function stState(i, s) { const e = $("#st" + i); e.classList.remove("now", "done"); if (s) e.classList.add(s); }
+  function progress(n) { $("#railok").style.strokeDashoffset = 1 - Math.min(1, n / (ST - 1)); $("#roadcount").textContent = n + " of " + ST + " done"; $("#prcount").textContent = n + " of " + ST + " · YES"; }
+  function reset() { toks.replaceChildren(); svg.classList.remove("still");
+    svg.querySelectorAll(".lit").forEach((e) => e.classList.remove("lit"));
+    for (let i = 0; i < ST; i++) stState(i); progress(0);
+    $("#you").classList.remove("away"); $("#plan").classList.remove("chosen"); $("#workers").classList.remove("busy", "busy1"); $("#arb").classList.remove("think"); $("#tick").classList.add("undone"); }
+  async function build(g, ys, ms) {
+    const cls = ys.length > 1 ? "busy" : "busy1"; $("#tick").classList.add("undone"); $("#workers").classList.add(cls); await wait(ms, g); $("#workers").classList.remove(cls);
+    const ts = ys.map(() => tok()); await Promise.all(ts.map((t, i) => move(t, `M660 ${ys[i]}L820 250`, 450, g))); ts.forEach((t) => t.remove());
+    $("#tick").classList.remove("undone"); await wait(450, g);
+    const t = tok(); await move(t, "M820 250H960", 350, g); t.remove();
+    $("#arb").classList.add("think"); await wait(700, g); $("#arb").classList.remove("think"); }
+  async function job(g, n, withNo, ask) {
+    let t;
+    if (ask) { step(4); t = tok(); await move(t, "M324 262H124", 500, g); t.remove(); $("#you").classList.remove("away"); lit("#ask"); await wait(1500, g);
+      t = tok(); await move(t, "M124 240H324", 500, g); t.remove(); lit("#ask", false); $("#you").classList.add("away"); step(3); }
+    t = tok(); await move(t, "M360 250H500", 450, g); t.remove(); await wait(250, g);
+    const ts = W.map(() => tok()); await Promise.all(ts.map((x, i) => move(x, `M500 250L660 ${W[i]}`, 450, g))); ts.forEach((x) => x.remove());
+    await build(g, W, withNo ? 1100 : 700);
+    if (withNo) { lit("#no"); t = tok(true); await move(t, "M960 250V136H660V192", 1000, g); t.remove(); await build(g, [192], 900); lit("#no", false); }
+    lit("#yes"); t = tok(); await move(t, "M960 250H1120", 450, g); t.remove();
+    $("#merged").classList.add("pop"); lit("#mapup"); lit("#pr0"); if (n < 2) lit("#ps" + n); await wait(250, g); $("#merged").classList.remove("pop"); await wait(450, g); lit("#yes", false); lit("#mapup", false); }
+  async function play() { const g = ++gen; running = true; reset();
+    try { for (;;) {
+      reset(); sp = 1; step(1); lit("#plan"); lit("#road"); await wait(500, g);
+      const say = async (back) => { const t = tok(); await move(t, back ? "M324 262H124" : "M124 240H324", 380, g); t.remove(); };
+      await say(); await say(true); for (const q of ["#pv0", "#pv1", "#pv2"]) { lit(q); await wait(220, g); }
+      await wait(600, g); await say(); $("#plan").classList.add("chosen"); await wait(400, g);
+      for (let i = 0; i < ST; i++) { await say(true); if (i < 3) lit("#pl" + i); lit("#st" + i); await wait(150, g); if (i < ST - 1) await say(); }
+      await wait(500, g);
+      step(2); lit("#go"); await wait(400, g); let t = tok(); await move(t, "M122 250H360", 600, g); t.remove(); lit("#plan", false); $("#you").classList.add("away"); await wait(500, g);
+      for (let i = 0; i < ST; i++) {
+        sp = i === 0 ? 1 : .6; stState(i, "now"); step(3);
+        await job(g, i, i === 0, i === 2);
+        stState(i, "done"); progress(i + 1);
+        if (i < ST - 1) { step(5); lit("#next"); t = tok(); await move(t, "M1120 250V36H360V250", 1200, g); t.remove(); lit("#next", false); }
+      }
+      sp = 1; step(6); lit("#ret"); lit("#proof"); t = tok(); await move(t, "M1120 250V500H80V290", 1500, g); t.remove(); $("#you").classList.remove("away");
+      await wait(4000, g);
+    } } catch (e) {} }
+  function still() { gen++; running = false; toks.replaceChildren(); svg.classList.add("still"); stState(0, "done"); stState(1, "done"); stState(2, "now"); stState(3); progress(2); steps.forEach((li) => li.classList.remove("on")); toggle.textContent = "Play"; }
+  toggle.onclick = () => { if (!running) { paused = false; toggle.textContent = "Pause"; play(); } else { paused = !paused; toggle.textContent = paused ? "Play" : "Pause"; } };
+  document.getElementById("replay").onclick = () => { paused = false; toggle.textContent = "Pause"; play(); };
+  if (reduce) still();
+  else new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); play(); } }, { threshold: .4 }).observe(svg);
+</script>
+</body>
+</html>
